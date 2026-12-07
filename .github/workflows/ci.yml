@@ -169,3 +169,24 @@ jobs:
       - name: Deploy new container
         run: |
           aws ecs update-service --cluster jwt-pizza-service --service jwt-pizza-service --force-new-deployment
+
+      - name: Annotate deployment in Grafana
+        env:
+          GRAFANA_ACCESS_TOKEN: ${{ secrets.GRAFANA_ACCESS_TOKEN }}
+        run: |
+          aws ecs wait services-stable --cluster jwt-pizza-service --services jwt-pizza-service
+
+          if [[ -z "$GRAFANA_ACCESS_TOKEN" ]]; then
+            echo "::error::Set the GRAFANA_ACCESS_TOKEN repository secret."
+            exit 1
+          fi
+
+          annotation=$(jq -n \
+            --arg dashboardUID 'brhc4xg' \
+            --arg text "Version $version deployed" \
+            '{dashboardUID: $dashboardUID, tags: ["backend", "production"], text: $text}')
+
+          curl --fail-with-body --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer $GRAFANA_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data "$annotation" 'https://eagertruck1314.grafana.net/api/annotations'
