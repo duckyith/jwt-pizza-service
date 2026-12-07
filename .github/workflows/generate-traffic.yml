@@ -1,0 +1,17 @@
+name: Generate traffic
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Pizza server URL'
+        required: true
+        type: string
+jobs:
+  generate-traffic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Run traffic generation script
+        run: bash generatePizzaTraffic.sh ${{ github.event.inputs.url }}
