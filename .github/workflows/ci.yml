@@ -174,7 +174,21 @@ jobs:
         env:
           GRAFANA_ACCESS_TOKEN: ${{ secrets.GRAFANA_ACCESS_TOKEN }}
         run: |
-          aws ecs wait services-stable --cluster jwt-pizza-service --services jwt-pizza-service
+          deployed_version=''
+          for attempt in {1..24}; do
+            deployed_version=$(curl --fail --silent --max-time 5 'https://pizza-service.duckyith.click/' | jq -r '.version // empty') || deployed_version=''
+            if [[ "$deployed_version" == "$version" ]]; then
+              break
+            fi
+            if (( attempt < 24 )); then
+              sleep 10
+            fi
+          done
+
+          if [[ -z "$version" || "$deployed_version" != "$version" ]]; then
+            echo "::error::The public Pizza Service did not report version $version before the annotation timeout."
+            exit 1
+          fi
 
           if [[ -z "$GRAFANA_ACCESS_TOKEN" ]]; then
             echo "::error::Set the GRAFANA_ACCESS_TOKEN repository secret."
