@@ -89,7 +89,8 @@ test('updateUser updates supplied fields', async () => {
 
   expect(querySpy).toHaveBeenCalledWith(
     connection,
-    expect.stringContaining("name='Updated'"),
+    'UPDATE user SET name=? WHERE id=?',
+    ['Updated', 3],
   );
   expect(result).toEqual({ id: 3, name: 'Updated' });
 });

@@ -6,9 +6,11 @@ const userRouter = require('./routes/userRouter.js');
 const version = require('./version.json');
 const config = require('./config.js');
 const { trackRequest } = require('./metrics.js');
+const { httpLogger, logException } = require('./logger.js');
 
 const app = express();
 app.use(trackRequest);
+app.use(httpLogger);
 app.use(express.json());
 app.use(setAuthUser);
 app.use((req, res, next) => {
@@ -49,6 +51,9 @@ app.use('*', (req, res) => {
 
 // Default error handler for all exceptions and errors.
 app.use((err, req, res, next) => {
+  if ((err.statusCode ?? 500) >= 500) {
+    logException(err, 'HTTP request');
+  }
   res.status(err.statusCode ?? 500).json({ message: err.message, stack: err.stack });
   next();
 });

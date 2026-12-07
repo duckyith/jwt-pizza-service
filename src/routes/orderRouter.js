@@ -2,6 +2,7 @@ const express = require('express');
 const config = require('../config.js');
 const { performance } = require('node:perf_hooks');
 const { recordPizzaCreation } = require('../metrics.js');
+const { log } = require('../logger.js');
 const { Role, DB } = require('../database/database.js');
 const { authRouter } = require('./authRouter.js');
 const { asyncHandler, StatusCodeError } = require('../endpointHelper.js');
@@ -85,16 +86,18 @@ orderRouter.post(
     let r;
     let j;
     let success = false;
+    const factoryRequest = { diner: { id: req.user.id, name: req.user.name, email: req.user.email }, order };
     try {
       r = await fetch(`${config.factory.url}/api/order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', authorization: `Bearer ${config.factory.apiKey}` },
-        body: JSON.stringify({ diner: { id: req.user.id, name: req.user.name, email: req.user.email }, order }),
+        body: JSON.stringify(factoryRequest),
       });
       j = await r.json();
       success = r.ok;
     } finally {
       recordPizzaCreation(started, success, order.items);
+      log('factory', { statusCode: r?.status ?? null, requestBody: factoryRequest, responseBody: j ?? null }, success ? 'info' : 'error');
     }
     if (r.ok) {
       res.send({ order, followLinkToEndChaos: j.reportUrl, jwt: j.jwt });
