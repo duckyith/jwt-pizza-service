@@ -48,7 +48,7 @@ function trackAuthentication(req, res, next) {
   next();
 }
 
-function recordPizzaCreation(start, success, items) {
+function recordPizzaCreation(start, success, items = []) {
   recordLatency(factoryLatency, start);
   if (!success) {
     pizzaFailures += 1;
